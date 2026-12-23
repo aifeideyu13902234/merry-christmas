@@ -11,7 +11,7 @@ nav{position:absolute;right:max(3.3vw,env(safe-area-inset-right));top:max(3.8vh,
 @media(max-aspect-ratio:4/5){.greeting{right:0;width:100%;text-align:center;bottom:5.2%}.greeting h1{font-size:clamp(51px,13vw,85px)}.greeting p{margin-top:7px}.greeting p.to{margin-top:8px;font-size:clamp(17px,4.7vw,24px);letter-spacing:.05em}nav{top:18px;right:16px}}
 </style>
 <main><canvas id="scene" role="img" aria-label="A silver fir in blue twilight. Gold and blue baubles, spiralling ribbons of light, a gold star, and wrapped gifts in the snow."></canvas>
-<nav aria-label="Animation"><button id="replay">↻ Replay</button><button id="snow" aria-pressed="false" aria-label="Heavier snowfall">Snow +</button></nav>
+<nav aria-label="Animation"><button id="replay">↻ 再玩一次！</button><button id="snow" aria-pressed="false" aria-label="Heavier snowfall">按一下可以把雪花变多~</button></nav>
 <div class="greeting"><h1>Merry Christmas</h1><p class="to">To 全世界最美丽的何姐姐~</p><p>圣诞快乐 · 2026</p></div></main>
 <script>
 'use strict';
@@ -271,7 +271,7 @@ function drawCode(t){
  for(let y=0;y<codeHeight;){
   const src=(offset+y)%cycle, row=src%leading,span=Math.min(leading-row,codeHeight-y,cycle-src);
   if(span<.00001){y+=.001;continue}
-  const mid=y+span/2;ctx.globalAlpha=.28*sm(mid/(leading*2.5))*sm((codeHeight-mid)/(leading*2.5));
+  const mid=y+span/2;ctx.globalAlpha=.18*sm(mid/(leading*2.5))*sm((codeHeight-mid)/(leading*2.5));
   ctx.drawImage(codeSheet,0,src/cycle*codeSheet.height,codeSheet.width,span/cycle*codeSheet.height,0,y,codeWidth,span);y+=span;
  }
  ctx.restore();
