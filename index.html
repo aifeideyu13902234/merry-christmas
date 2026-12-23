@@ -3,19 +3,16 @@
 <title>Snowletter · 寄一场雪</title>
 <style>
 *{box-sizing:border-box}html,body,main{margin:0;width:100%;height:100%;overflow:hidden;background:#061228}main{position:relative;height:100svh}canvas{display:block;width:100%;height:100%}
-nav{position:absolute;right:max(3.3vw,env(safe-area-inset-right));top:max(3.8vh,env(safe-area-inset-top));display:flex;gap:.42rem;z-index:5}nav a{text-decoration:none}nav a,nav label,button{border:1px solid #97b1d75e;background:#0919329e;color:#e3e9f3;border-radius:22px;font:12px/1.15 Georgia,serif;padding:.44em .93em;cursor:pointer}nav a:hover,nav a:focus-visible,nav label:hover,nav label:focus-visible,button:hover,button:focus-visible,button[aria-pressed=true]{background:#273850;color:#fff3d8;border-color:#e0cda8}
+nav{position:absolute;right:max(3.3vw,env(safe-area-inset-right));top:max(3.8vh,env(safe-area-inset-top));display:flex;gap:.42rem;z-index:5}nav a{text-decoration:none}nav a,button{border:1px solid #97b1d75e;background:#0919329e;color:#e3e9f3;border-radius:22px;font:12px/1.15 Georgia,serif;padding:.44em .93em;cursor:pointer}nav a:hover,nav a:focus-visible,button:hover,button:focus-visible,button[aria-pressed=true]{background:#273850;color:#fff3d8;border-color:#e0cda8}
 .greeting{position:absolute;pointer-events:none;right:4.3%;bottom:4.6%;text-align:right;color:#fffaee;text-shadow:0 0 15px #95abd0,0 1px 5px #152038;z-index:3}.greeting h1{font:clamp(44px,5.8vw,115px)/.94 "Edwardian Script ITC","Kunstler Script","Snell Roundhand","Apple Chancery","URW Chancery L",cursive;margin:0;font-weight:400}.greeting p{font:10px/1.4 Georgia,serif;letter-spacing:.48em;margin:10px 0 0;color:#c3cfe1}
 .greeting p.to{margin:13px 0 0;font:400 clamp(15px,1.75vw,25px)/1.32 "Kaiti SC","STKaiti","KaiTi","Songti SC","STSong","Noto Serif SC","Source Han Serif SC",serif;letter-spacing:.1em;color:#ffe8bd;text-shadow:0 0 24px rgba(255,206,132,.5),0 1px 8px rgba(10,18,38,.95);animation:toIn 1.5s ease-out .55s both}
 @keyframes toIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
-.hint{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);padding:6px 14px;border-radius:20px;background:#08182fba;border:1px solid #97b1d744;color:#c7d7ec;font:11px/1.4 Georgia,serif;letter-spacing:.06em;pointer-events:none;opacity:0;transition:opacity .6s;z-index:4;white-space:nowrap}
-.hint.show{opacity:.9}
 @media(prefers-reduced-motion:reduce){.greeting p.to{animation:none}}
 @media(max-aspect-ratio:4/5){.greeting{right:0;width:100%;text-align:center;bottom:5.2%}.greeting h1{font-size:clamp(51px,13vw,85px)}.greeting p{margin-top:7px}.greeting p.to{margin-top:8px;font-size:clamp(17px,4.7vw,24px);letter-spacing:.05em}nav{top:18px;right:16px}}
 </style>
 <main><canvas id="scene" role="img" aria-label="A silver fir in blue twilight. Gold and blue baubles, spiralling ribbons of light, a gold star, and wrapped gifts in the snow."></canvas>
-<nav aria-label="Animation and download"><button id="replay">↻ Replay</button><button id="snow" aria-pressed="false" aria-label="Heavier snowfall">Snow +</button><label for="photoInput" tabindex="0">＋照片</label><input id="photoInput" type="file" accept="image/*" multiple hidden><a id="source" href="" download="snowletter.html" lang="zh-CN">下载源码</a></nav>
-<div class="greeting"><h1>Merry Christmas</h1><p class="to">To 全世界最美丽的何姐姐~</p><p>圣诞快乐 · 2026</p></div>
-<div class="hint" id="hint">可将两张照片拖入页面，自动融入夜景背景</div></main>
+<nav aria-label="Animation"><button id="replay">↻ Replay</button><button id="snow" aria-pressed="false" aria-label="Heavier snowfall">Snow +</button></nav>
+<div class="greeting"><h1>Merry Christmas</h1><p class="to">To 全世界最美丽的何姐姐~</p><p>圣诞快乐 · 2026</p></div></main>
 <script>
 'use strict';
 const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d',{alpha:false});
@@ -129,14 +126,13 @@ function gift(c,[x,y,w,h,k,mat]){
 }
 /* ── 照片暮色融合引擎 ── */
 const photos=[null,null];
-const PHOTO_KEY='snowletter_photos_v1';
 function processPhoto(img){
  const outW=420,outH=560;
  const src=img.naturalWidth||img.width,srcH=img.naturalHeight||img.height;
  const ratio=outW/outH;
  let sw=src,sh=src/ratio,sx=0,sy=0;
  if(sw/sh>ratio){sw=sh*ratio;sx=(src-sw)/2}
- else{sh=sw/ratio;sy=Math.max(0,(srcH-sh)*.42)} // 人像重心略向下，保留面部与肩颈
+ else{sh=sw/ratio;sy=Math.max(0,(srcH-sh)*.42)}
  const raw=surface(outW,outH),rc=raw.getContext('2d');
  rc.drawImage(img,sx,sy,sw,sh,0,0,outW,outH);
  const id=rc.getImageData(0,0,outW,outH),d=id.data;
@@ -145,19 +141,15 @@ function processPhoto(img){
   const lum=(.299*r+.587*g+.114*b)/255;
   const warm=clamp(((r-b)/255)*1.65+.12,0,1);
   const sat=clamp((Math.max(r,g,b)-Math.min(r,g,b))/255*2.2,0,1);
-  // 压暗白天高光天空/灰墙，沉入午夜蓝
   const skyGuard=lum>.62&&warm<.22?clamp(1-(lum-.62)*2.35,.26,.85):1;
   const coldTone=Math.pow(lum*skyGuard,1.12);
-  // 冷色夜景基底
   let cr=coldTone*34+18, cg=coldTone*68+29, cb=coldTone*122+44;
-  // 保留暖肤色、唇色与红墙金阁，并略微提亮，与圣诞树金饰呼应
-  const warmTone=Math.pow(lum, .86);
+  const warmTone=Math.pow(lum,.86);
   const wr=warmTone*246+8, wg=warmTone*202+12, wb=warmTone*148+18;
   const wMix=clamp((warm*.78+sat*.24)*(.68+lum*.42),0,.86);
   let nr=cr*(1-wMix)+wr*wMix;
   let ng=cg*(1-wMix)+wg*wMix;
   let nb=cb*(1-wMix)+wb*wMix;
-  // 整体微降对比，融入夜色
   const breathe=.84+.16*Math.pow(lum,.65);
   d[i]=clamp(nr*.94*breathe/255,0,1)*255;
   d[i+1]=clamp(ng*.96*breathe/255,0,1)*255;
@@ -165,7 +157,6 @@ function processPhoto(img){
   d[i+3]=255;
  }
  rc.putImageData(id,0,0);
- // 柔光与边缘星雾
  rc.save();
  const glow=rc.createRadialGradient(outW*.5,outH*.46,outW*.08,outW*.5,outH*.5,outW*.68);
  glow.addColorStop(0,'rgba(255,222,164,.12)');
@@ -180,7 +171,6 @@ function processPhoto(img){
  mask.addColorStop(.92,'rgba(0,0,0,.12)');
  mask.addColorStop(1,'rgba(0,0,0,0)');
  rc.fillStyle=mask;rc.fillRect(0,0,outW,outH);
- // 边缘轻微噪点羽化，避免平滑椭圆感
  rc.globalCompositeOperation='destination-out';
  let ns=44711;
  const rnd=()=>{ns=(1664525*ns+1013904223)>>>0;return ns/4294967296};
@@ -210,7 +200,6 @@ function compositePhotos(c){
   const h=sl.h,w=h*(ph.width/ph.height);
   c.save();
   c.translate(sl.x,sl.y);c.rotate(sl.tilt);
-  // 背后蓝金月晕，消除任何边界感
   wash(c,0,0,w*.86,[[0,'rgba(126,170,238,.16)'],[.55,'rgba(84,124,190,.08)'],[1,'rgba(6,18,40,0)']],1.12,.95);
   wash(c,0,h*.06,w*.55,[[0,'rgba(255,216,150,.11)'],[1,'rgba(6,18,40,0)']],1,.8);
   c.globalAlpha=sl.alpha;
@@ -219,61 +208,17 @@ function compositePhotos(c){
   c.restore();
  }
 }
-let hintTimer;
-function updateHint(){
- const el=document.querySelector('#hint');
- if(!photos[0]||!photos[1]){el.classList.add('show');clearTimeout(hintTimer);hintTimer=setTimeout(()=>el.classList.remove('show'),6500)}
- else el.classList.remove('show');
-}
 function loadPhotoSrc(src,index){
  const img=new Image();img.crossOrigin='anonymous';
  img.onload=()=>{
   photos[index]=processPhoto(img);
-  redraw();updateHint();
+  redraw();
  };
  img.onerror=()=>{};
  img.src=src;
 }
-function handleFiles(fileList){
- const files=[...fileList].filter(f=>f.type.startsWith('image/')).slice(0,2);
- if(!files.length)return;
- let startIdx=photos[0]&&!photos[1]?1:0;
- files.forEach((file,i)=>{
-  const reader=new FileReader();
-  reader.onload=()=>{
-   const img=new Image();
-   img.onload=()=>{
-    const idx=clamp(startIdx+i,0,1);
-    photos[idx]=processPhoto(img);
-    // 压缩存储原始图，保证刷新后仍在
-    try{
-     const c=surface(480,640),cc=c.getContext('2d');
-     const scale=Math.min(480/img.width,640/img.height);
-     const dw=img.width*scale,dh=img.height*scale;
-     cc.drawImage(img,(480-dw)/2,(640-dh)/2,dw,dh);
-     const urls=JSON.parse(localStorage.getItem(PHOTO_KEY)||'[null,null]');
-     urls[idx]=c.toDataURL('image/jpeg',.82);
-     localStorage.setItem(PHOTO_KEY,JSON.stringify(urls));
-    }catch(e){}
-    redraw();updateHint();
-   };
-   img.src=reader.result;
-  };
-  reader.readAsDataURL(file);
- });
-}
-document.querySelector('#photoInput').addEventListener('change',e=>handleFiles(e.target.files));
-window.addEventListener('dragover',e=>e.preventDefault());
-window.addEventListener('drop',e=>{e.preventDefault();handleFiles(e.dataTransfer.files)});
-// 启动加载：优先本地记忆 -> 同目录 photo1/photo2 -> 1/2
-try{
- const saved=JSON.parse(localStorage.getItem(PHOTO_KEY)||'[null,null]');
- if(saved[0])loadPhotoSrc(saved[0],0);
- if(saved[1])loadPhotoSrc(saved[1],1);
-}catch(e){}
-if(!photos[0])loadPhotoSrc('photo1.jpg',0);
-if(!photos[1])loadPhotoSrc('photo2.jpg',1);
-setTimeout(()=>{if(!photos[0])loadPhotoSrc('1.jpg',0);if(!photos[1])loadPhotoSrc('2.jpg',1)},260);
+loadPhotoSrc('photo1.jpg',0);
+loadPhotoSrc('photo2.jpg',1);
 /* ── 场景绘制 ── */
 let W,H,S,X,Y,back,compact,many=false,start=performance.now(),raf,manual=false;const motion=matchMedia('(prefers-reduced-motion: reduce)');
 function setup(){
@@ -285,7 +230,6 @@ function setup(){
  for(let i=0;i<2100;i++){const x=random()*W,y=random()*H;c.fillStyle=rgba(184,216,255,between(.055,.39));const r=between(.3,1.6)*S;c.fillRect(x,y,r,r)}
  for(let i=0;i<50;i++){const x=random()*W,y=random()*H,rad=between(1,9)*S;wash(c,x,y,rad,[[0,'#bdcffe0e'],[.80,'#cfdef015'],[.94,'#c8d7f01b'],[1,'#bcd3ff00']])}
  compositePhotos(c);
- // 照片上方再覆一层夜雾星尘，彻底融为一体
  wash(c,W*.22,H*.48,W*.26,[[0,'rgba(9,24,48,.16)'],[.7,'rgba(6,18,40,.06)'],[1,'rgba(6,18,40,0)']],1.15,.92);
  wash(c,W*.80,H*.46,W*.24,[[0,'rgba(9,24,48,.16)'],[.7,'rgba(6,18,40,.06)'],[1,'rgba(6,18,40,0)']],1.15,.92);
  for(let i=0;i<72;i++){const x=random()*W,y=random()*H,r=between(.5,1.7)*S;c.fillStyle=rgba(205,226,255,between(.06,.24));c.fillRect(x,y,r,r)}
@@ -378,6 +322,5 @@ function draw(ms){
 function redraw(){cancelAnimationFrame(raf);setup();setCode();draw(performance.now())}
 document.querySelector('#replay').onclick=()=>{manual=true;start=performance.now();cancelAnimationFrame(raf);draw(start)};
 document.querySelector('#snow').onclick=e=>{many=!many;e.currentTarget.setAttribute('aria-pressed',String(many));cancelAnimationFrame(raf);draw(performance.now())};
-document.querySelector('#source').href=URL.createObjectURL(new Blob(['<!doctype html>\n'+document.documentElement.outerHTML],{type:'text/html'}));
-new ResizeObserver(redraw).observe(canvas);motion.addEventListener('change',()=>{manual=false;redraw()});document.addEventListener('visibilitychange',()=>{cancelAnimationFrame(raf);if(!document.hidden)draw(performance.now())});redraw();updateHint();
+new ResizeObserver(redraw).observe(canvas);motion.addEventListener('change',()=>{manual=false;redraw()});document.addEventListener('visibilitychange',()=>{cancelAnimationFrame(raf);if(!document.hidden)draw(performance.now())});redraw();
 </script></html>
