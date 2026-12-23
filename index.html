@@ -13,9 +13,9 @@ nav{position:absolute;right:max(3.3vw,env(safe-area-inset-right));top:max(3.8vh,
 @media(max-aspect-ratio:4/5){.greeting{right:0;width:100%;text-align:center;bottom:5.2%}.greeting h1{font-size:clamp(51px,13vw,85px)}.greeting p{margin-top:7px}.greeting p.to{margin-top:8px;font-size:clamp(17px,4.7vw,24px);letter-spacing:.05em}nav{top:18px;right:16px}}
 </style>
 <main><canvas id="scene" role="img" aria-label="A silver fir in blue twilight. Gold and blue baubles, spiralling ribbons of light, a gold star, and wrapped gifts in the snow."></canvas>
-<nav aria-label="Animation and download"><button id="replay">↻ Replay</button><button id="snow" aria-pressed="false" aria-label="Heavier snowfall">Snow +</button><label for="photoInput" tabindex="0">＋照片</label><input id="photoInput" type="file" accept="image/*" multiple hidden><a id="source" href="" download="snowletter.html" lang="zh-CN">下载源码</a></nav>
+<nav aria-label="Animation and download"><button id="replay">↻ 再玩一次！</button><button id="snow" aria-pressed="false" aria-label="Heavier snowfall">按一下雪会变多哦</button></nav>
 <div class="greeting"><h1>Merry Christmas</h1><p class="to">To 全世界最美丽的何姐姐~</p><p>圣诞快乐 · 2026</p></div>
-<div class="hint" id="hint">可将两张照片拖入页面，自动融入夜景背景</div></main>
+</main>
 <script>
 'use strict';
 const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d',{alpha:false});
