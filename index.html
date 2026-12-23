@@ -450,7 +450,7 @@
         const t = motion.matches && !manual ? 12 : (ms - start) / 1000, clock = t;
         ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.drawImage(back, 0, 0); ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
         drawCode(t); ctx.save(); ctx.translate(X, Y); ctx.scale(S, S);
-        const fireworks = compact ? [[-, 166, 29], [160, 270, 36], [-132, 364, 21]] : [[-257, 96, 41], [Math.min(447, (W - X) / S - 58), 191, 51], [-368, 280, 33]];
+        const fireworks = compact ? [[-118, 166, 29], [160, 270, 36], [-132, 364, 21]] : [[-257, 96, 41], [Math.min(447, (W - X) / S - 58), 191, 51], [-368, 280, 33]];118
         for (let k = 0; k < 3; k++) {
             const [x, y, r] = fireworks[k], u = (t * .12 + k * .37 + .15) % 1; if (u > .88) continue;
             for (const [dx, dy, h] of bursts[k]) {
