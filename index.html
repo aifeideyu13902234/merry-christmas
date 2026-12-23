@@ -64,6 +64,11 @@
         border-color: #e0cda8
     }
 
+    /* 按钮按压的轻微反馈，避免切换时显得生硬 */
+    button:active {
+        transform: scale(.97)
+    }
+
     .greeting {
         position: absolute;
         pointer-events: none;
@@ -298,7 +303,20 @@
     for (const b of baubles) b.appear = 4.3 + between(0, 1.85);
     const chosen = branches.filter((b, i) => i % 19 === 0 && Math.abs(b.x) > 6);
     for (const [i, branch] of chosen.entries()) jets.push({ branch, row: i * 5, lane: between(0, 1), travel: between(.68, 1.1) });
-    for (let i = 0; i < 600; i++)snowflakes.push({ x: random(), y: random(), d: random(), p: between(0, TAU) });
+
+    /* ── 雪花：一次性生成满额，用 a（0→1）平滑淡入淡出，避免切换时突兀 ── */
+    const SNOW_MAX = 600, SNOW_BASE = 185;
+    for (let i = 0; i < SNOW_MAX; i++) snowflakes.push({ x: random(), y: random(), d: random(), p: between(0, TAU), a: 0 });
+    /* 大雪花的光晕预渲染成精灵图，避免每帧新建径向渐变造成卡顿 */
+    const glowSprite = (() => {
+        const s = surface(96, 96), c = s.getContext('2d');
+        const g = c.createRadialGradient(48, 48, 0, 48, 48, 48);
+        g.addColorStop(0, '#e4edfa88'); g.addColorStop(.63, '#b5c9e75b');
+        g.addColorStop(.88, '#dae6ff4a'); g.addColorStop(1, '#b3cef000');
+        c.fillStyle = g; c.fillRect(0, 0, 96, 96);
+        return s;
+    })();
+
     for (let i = 0; i < 3; i++) { const sparks = []; for (let n = 0; n < 105; n++) { const a = between(0, TAU), z = between(-1, 1), r = Math.sqrt(1 - z * z); sparks.push([Math.cos(a) * r, Math.sin(a) * r, random()]) } bursts.push(sparks) }
     const presents = [[-188, 541, 25, 30, 12, 'navy'], [-166, 537, 18, 23, 10, 'white'], [-144, 550, 32, 24, 13, 'pale'], [-136, 563, 24, 33, 11, 'navy'], [-61, 566, 37, 17, 13, 'white'], [-21, 577, 19, 15, 10, 'pale'], [30, 566, 34, 28, 14, 'navy'], [31, 531, 20, 13, 9, 'white'], [92, 557, 18, 15, 7, 'pale']];
     function gift(c, [x, y, w, h, k, mat]) {
@@ -406,7 +424,7 @@
     loadPhotoSrc('photo1.jpg', 0);
     loadPhotoSrc('photo2.jpg', 1);
     /* ── 场景绘制 ── */
-    let W, H, S, X, Y, back, compact, many = false, start = performance.now(), raf, manual = false; const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    let W, H, S, X, Y, back, compact, many = false, start = performance.now(), raf, manual = false, lastMs = 0; const motion = matchMedia('(prefers-reduced-motion: reduce)');
     /* ── 收件人文字的登场时机 ── */
     const toLine = document.querySelector('.greeting p.to');
     const REVEAL_AT = 9.9;        // 秒：此时圣诞树、彩带、星星、礼物均已渲染完毕
@@ -506,22 +524,40 @@
         if (t < 8) couriers(t);
         ctx.globalAlpha = sm((t - 9.2) / .87); star(ctx, 0, 88, clock); ctx.globalAlpha = 1;
         for (const p of presents) gift(ctx, p); ctx.restore();
-        const count = many ? 600 : 185;
-        for (let i = 0; i < count; i++) {
-            const s = snowflakes[i], f = (s.y + t * (.014 + s.d * .035)) % 1, x = (s.x * W + Math.sin(t * .34 + s.p + f * 3) * 9 * S), y = f * H, r = (.4 + s.d ** 3 * 3.1) * S;
-            ctx.globalAlpha = (.28 + s.d * .48) * clamp(f * 16) * clamp((1 - f) * 17);
-            if (s.d > .90) { wash(ctx, x, y, r * 2.5, [[0, '#e4edfa88'], [.63, '#b5c9e75b'], [.88, '#dae6ff4a'], [1, '#b3cef000']]); continue }
+
+        /* ── 雪花：目标数量平滑过渡 + 每片独立淡入，切换时不再突兀 ── */
+        const targetCount = many ? SNOW_MAX : SNOW_BASE;
+        const instant = motion.matches && !manual;
+        const dt = lastMs ? Math.min(.08, (ms - lastMs) / 1000) : 1 / 60; lastMs = ms;
+        const k = instant ? 1 : 1 - Math.pow(.02, dt);
+        for (let i = 0; i < SNOW_MAX; i++) {
+            const s = snowflakes[i], want = i < targetCount ? 1 : 0;
+            if (s.a !== want) { s.a += (want - s.a) * k; if (Math.abs(want - s.a) < .006) s.a = want }
+            if (s.a <= .004) continue;
+            const f = (s.y + t * (.014 + s.d * .035)) % 1, x = (s.x * W + Math.sin(t * .34 + s.p + f * 3) * 9 * S), y = f * H, r = (.4 + s.d ** 3 * 3.1) * S;
+            ctx.globalAlpha = s.a * (.28 + s.d * .48) * clamp(f * 16) * clamp((1 - f) * 17);
+            if (ctx.globalAlpha <= .004) continue;
+            if (s.d > .90) { const R = r * 2.5; ctx.drawImage(glowSprite, x - R, y - R, R * 2, R * 2); continue }
             ctx.beginPath(); ctx.arc(x, y, Math.max(.3, r), 0, TAU); ctx.fillStyle = s.d > .84 ? '#c5d8fa' : '#e0ecfc'; ctx.fill()
         }
         ctx.globalAlpha = 1;
+
         /* ── 树渲染完成后，才让收件人文字从浅到深浮现 ── */
         const revealNow = t >= REVEAL_AT;
         if (revealNow !== toShown) { toShown = revealNow; toLine.classList.toggle('show', revealNow) }
         if (!motion.matches || manual) raf = requestAnimationFrame(draw);
     }
     function redraw() { cancelAnimationFrame(raf); setup(); setCode(); draw(performance.now()) }
-    document.querySelector('#replay').onclick = () => { manual = true; start = performance.now(); cancelAnimationFrame(raf); draw(start) };
-    document.querySelector('#snow').onclick = e => { many = !many; e.currentTarget.setAttribute('aria-pressed', String(many)); cancelAnimationFrame(raf); draw(performance.now()) };
+    document.querySelector('#replay').onclick = () => {
+        manual = true; start = performance.now(); lastMs = 0;
+        for (const s of snowflakes) s.a = 0;
+        cancelAnimationFrame(raf); draw(start);
+    };
+    document.querySelector('#snow').onclick = e => {
+        many = !many;
+        e.currentTarget.setAttribute('aria-pressed', String(many));
+        if (motion.matches && !manual) draw(performance.now());
+    };
     new ResizeObserver(redraw).observe(canvas); motion.addEventListener('change', () => { manual = false; redraw() }); document.addEventListener('visibilitychange', () => { cancelAnimationFrame(raf); if (!document.hidden) draw(performance.now()) }); redraw();
 </script>
 
