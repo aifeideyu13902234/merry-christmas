@@ -80,10 +80,44 @@
         z-index: 3
     }
 
+    /* ── 标题：初始隐藏，树渲染完成后加 .show 触发「浅 → 深」渐显 ── */
     .greeting h1 {
         font: clamp(44px, 5.8vw, 115px)/.94 "Edwardian Script ITC", "Kunstler Script", "Snell Roundhand", "Apple Chancery", "URW Chancery L", cursive;
         margin: 0;
-        font-weight: 400
+        font-weight: 400;
+        opacity: 0
+    }
+
+    .greeting h1.show {
+        animation: toRevealTitle 3.4s cubic-bezier(.28, .72, .24, 1) both
+    }
+
+    @keyframes toRevealTitle {
+        0% {
+            opacity: 0;
+            color: #ffffff;
+            filter: blur(8px);
+            transform: translateY(8px)
+        }
+
+        40% {
+            opacity: .5;
+            color: #ffffff;
+            filter: blur(2.5px)
+        }
+
+        72% {
+            opacity: .86;
+            color: #fffcf5;
+            filter: blur(.6px)
+        }
+
+        100% {
+            opacity: 1;
+            color: #fffaee;
+            filter: blur(0);
+            transform: none
+        }
     }
 
     .greeting p {
@@ -143,6 +177,8 @@
 
     @media(prefers-reduced-motion:reduce) {
 
+        .greeting h1,
+        .greeting h1.show,
         .greeting p.to,
         .greeting p.to.show {
             animation: none;
@@ -183,7 +219,7 @@
 <main><canvas id="scene" role="img"
         aria-label="A silver fir in blue twilight. Gold and blue baubles, spiralling ribbons of light, a gold star, and wrapped gifts in the snow."></canvas>
     <nav aria-label="Animation"><button id="replay">↻ 再玩一次！</button><button id="snow" aria-pressed="false"
-            aria-label="Heavier snowfall">点这里雪会变大哦~</button></nav>
+            aria-label="Heavier snowfall">按一下可以把雪花变多~</button></nav>
     <div class="greeting">
         <h1>Merry Christmas</h1>
         <p class="to">To 全世界最美丽的何姐姐~</p>
@@ -425,10 +461,11 @@
     loadPhotoSrc('photo2.jpg', 1);
     /* ── 场景绘制 ── */
     let W, H, S, X, Y, back, compact, many = false, start = performance.now(), raf, manual = false, lastMs = 0; const motion = matchMedia('(prefers-reduced-motion: reduce)');
-    /* ── 收件人文字的登场时机 ── */
+    /* ── 标题与收件人文字的登场时机 ── */
+    const titleLine = document.querySelector('.greeting h1');
     const toLine = document.querySelector('.greeting p.to');
     const REVEAL_AT = 9.9;        // 秒：此时圣诞树、彩带、星星、礼物均已渲染完毕
-    let toShown = false;
+    let shown = false;
     function setup() {
         W = canvas.clientWidth; H = canvas.clientHeight; const d = Math.min(devicePixelRatio || 1, 1.7); canvas.width = Math.round(W * d); canvas.height = Math.round(H * d);
         compact = W / H < .8; S = compact ? Math.min(W / 450, H / 742) : Math.min(W / 950, H / 640); X = W * (compact ? .50 : .55); Y = (H - S * 640) * (compact ? .39 : .5) + (compact ? -8 : 0);
@@ -542,14 +579,21 @@
         }
         ctx.globalAlpha = 1;
 
-        /* ── 树渲染完成后，才让收件人文字从浅到深浮现 ── */
+        /* ── 树渲染完成后，标题与收件人文字一起从浅到深浮现 ── */
         const revealNow = t >= REVEAL_AT;
-        if (revealNow !== toShown) { toShown = revealNow; toLine.classList.toggle('show', revealNow) }
+        if (revealNow !== shown) {
+            shown = revealNow;
+            titleLine.classList.toggle('show', revealNow);
+            toLine.classList.toggle('show', revealNow);
+        }
         if (!motion.matches || manual) raf = requestAnimationFrame(draw);
     }
     function redraw() { cancelAnimationFrame(raf); setup(); setCode(); draw(performance.now()) }
     document.querySelector('#replay').onclick = () => {
         manual = true; start = performance.now(); lastMs = 0;
+        shown = false;
+        titleLine.classList.remove('show');
+        toLine.classList.remove('show');
         for (const s of snowflakes) s.a = 0;
         cancelAnimationFrame(raf); draw(start);
     };
