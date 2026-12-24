@@ -517,7 +517,7 @@
             const src = (offset + y) % cycle, row = src % leading, span = Math.min(leading - row, codeHeight - y, cycle - src);
             if (span < .00001) { y += .001; continue }
             const mid = y + span / 2; 
-            ctx.globalAlpha = .8 * sm(mid / (leading * 2.5)) * sm((codeHeight - mid) / (leading * 2.5));
+            ctx.globalAlpha = .10 * sm(mid / (leading * 2.5)) * sm((codeHeight - mid) / (leading * 2.5));
             ctx.drawImage(codeSheet, 0, src / cycle * codeSheet.height, codeSheet.width, span / cycle * codeSheet.height, 0, y, codeWidth, span); y += span;
         }
         ctx.restore();
